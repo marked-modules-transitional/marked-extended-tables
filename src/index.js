@@ -6,7 +6,6 @@ export default function({ interruptPatterns = [], skipEmptyRows = true } = {}) {
         level: 'block', // Is this a block-level or inline-level tokenizer?
         start(src) { return src.match(/\n *([^\n ].*\|.*)\n/m)?.index; }, // Hint to Marked.js to stop and check for a match
         tokenizer(src, tokens) {
-          console.log('starting');
           // const regex = this.tokenizer.rules.block.table;
           let regexString = '^ *([^\\n ].*\\|.*\\n(?: *[^\\s].*\\n)*?)' // Header
               + ' {0,3}(?:\\| *)?(:?-+(?: *(?:100|[1-9][0-9]?%) *-+)?:? *(?:\\| *:?-+(?: *(?:100|[1-9][0-9]?%) *-+)?:? *)*)(?:\\| *)?' // Align
@@ -24,12 +23,8 @@ export default function({ interruptPatterns = [], skipEmptyRows = true } = {}) {
           regexString = regexString.replace('endRegex', interruptPatterns.map(str => `|(?:${str})`).join(''));
           const widthRegex = / *(?:100|[1-9][0-9]?%) */g;
           const regex = new RegExp(regexString);
-          console.log(regexString);
-          console.log('running capture');
           const cap = regex.exec(src);
-          console.log('Testing capture');
           if (cap) {
-            console.log('capture found');
             const item = {
               type: 'spanTable',
               header: cap[1].replace(/\n$/, '').split('\n'),
@@ -52,19 +47,14 @@ export default function({ interruptPatterns = [], skipEmptyRows = true } = {}) {
 
               // Get alignment row (:---:)
               let l = item.align.length;
-              console.log('checking alignment.');
               for (i = 0; i < l; i++) {
                 if (/^ *-+: *$/.test(item.align[i])) {
-                  console.log('right');
                   item.align[i] = 'right';
                 } else if (/^ *:-+: *$/.test(item.align[i])) {
-                  console.log('center');
                   item.align[i] = 'center';
                 } else if (/^ *:-+ *$/.test(item.align[i])) {
-                  console.log('left');
                   item.align[i] = 'left';
                 } else {
-                  console.log('none')
                   item.align[i] = null;
                 }
               }
@@ -103,15 +93,11 @@ export default function({ interruptPatterns = [], skipEmptyRows = true } = {}) {
               return item;
             }
           }
-          else {
-            console.log('capture not found');
-            console.log(src);
-          }
         },
         renderer(token) {
-          console.log('renderer start');
+          const lineNumber = token?.position ? ` data-lineNumber="${token.position.start.line}"` : '';
           let i, j, row, cell, col, text;
-          let output = '<table>';
+          let output = `<table${lineNumber}>`;
           output += '<thead>';
           for (i = 0; i < token.header.length; i++) {
             row = token.header[i];
@@ -145,7 +131,6 @@ export default function({ interruptPatterns = [], skipEmptyRows = true } = {}) {
             output += '</tbody>';
           }
           output += '</table>';
-          console.log('renderer-stop');
           return output;
         }
       }
